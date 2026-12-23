@@ -18,6 +18,10 @@ services:
   manager:
     build: { context: ../.., target: manager }
     image: swarmpilot-manager:dev
+    environment:
+      # fixed development values of the throwaway stand
+      SP_API_TOKEN: sp_stand_dev
+      SP_AGENT_TOKENS: cluster-a=spa_stand_a,cluster-b=spa_stand_b
     ports: ["127.0.0.1:${SP_STAND_PORT:-18080}:8080"]
   swarm-a: *swarm
   swarm-b: *swarm

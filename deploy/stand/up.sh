@@ -12,7 +12,8 @@ for s in swarm-a swarm-b; do
         in_swarm docker swarm init --advertise-addr eth0 >/dev/null
     fi
     docker save swarmpilot-agent:dev | in_swarm docker load -q
-    in_swarm docker stack deploy --resolve-image never -c - swarmpilot <agent.yml
+    docker compose exec -T -e SP_AGENT_TOKEN="spa_stand_${s#swarm-}" "$s" \
+        docker stack deploy --resolve-image never -c - swarmpilot <agent.yml
     in_swarm docker service update -q --force --detach swarmpilot_agent >/dev/null
     i=0
     until [ -n "$(in_swarm docker ps -q -f health=healthy -f name=swarmpilot_agent)" ]; do

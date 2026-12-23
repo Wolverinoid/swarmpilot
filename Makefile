@@ -1,7 +1,7 @@
 GOLANGCI_VERSION := v2.16.0
 LINT := bin/golangci-lint-$(GOLANGCI_VERSION)
 
-.PHONY: check build test lint stand-up stand-down parity
+.PHONY: check build test lint stand-up stand-down parity e2e
 
 check: build test lint
 
@@ -26,3 +26,6 @@ stand-down:
 
 parity:
 	test/parity.sh
+
+e2e:
+	test/e2e.sh

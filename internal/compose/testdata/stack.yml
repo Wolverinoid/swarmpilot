@@ -1,0 +1,63 @@
+version: "3.8"
+services:
+  rag-worker:
+    image: registry/rag-worker:latest
+    deploy:
+      replicas: 2
+      labels:
+        swarmctl.enabled: "true"
+        swarmctl.min_replicas: "2"
+        swarmctl.max_replicas: "20"
+        swarmctl.metric.type: "prometheus"
+        swarmctl.metric.query: 'redis_queue_length{queue="rag"}'
+        swarmctl.metric.target: "10"
+        swarmctl.metric.mode: "total"
+        swarmctl.scale_up.cooldown: "30s"
+        swarmctl.scale_down.cooldown: "300s"
+        swarmctl.scale_up.max_step: "5"
+        swarmctl.scale_down.max_step: "1"
+  web:
+    image: nginx:${TAG:-1.27}
+    command: ["nginx", "-g", "daemon off;"]
+    environment:
+      MODE: ${MODE}
+      PRICE: "$$5"
+      FROM_ENV:
+    labels:
+      com.example.container: "yes"
+    ports:
+      - "8088:80"
+    networks: [front, default]
+    volumes:
+      - data:/var/cache/nginx
+      - /etc/localtime:/etc/localtime:ro
+    secrets: [token]
+    configs:
+      - source: settings
+        target: /etc/settings
+    healthcheck:
+      test: ["CMD", "true"]
+      interval: 10s
+      retries: 3
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: 10m }
+    deploy:
+      mode: replicated
+      replicas: 1
+      resources:
+        limits: { cpus: "0.50", memory: 128M }
+        reservations: { memory: 32M }
+      restart_policy: { condition: on-failure, delay: 5s }
+      update_config: { parallelism: 1, order: start-first }
+      placement:
+        constraints: [node.role == manager]
+networks:
+  front: {}
+volumes:
+  data: {}
+secrets:
+  token: { external: true }
+configs:
+  settings: { external: true }

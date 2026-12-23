@@ -1,0 +1,228 @@
+{
+  "networks": {
+    "demo_default": {
+      "Driver": "",
+      "Scope": "",
+      "EnableIPv4": null,
+      "EnableIPv6": null,
+      "IPAM": null,
+      "Internal": false,
+      "Attachable": false,
+      "Ingress": false,
+      "ConfigOnly": false,
+      "ConfigFrom": "",
+      "Options": null,
+      "Labels": {
+        "com.docker.stack.namespace": "demo"
+      }
+    },
+    "demo_front": {
+      "Driver": "",
+      "Scope": "",
+      "EnableIPv4": null,
+      "EnableIPv6": null,
+      "IPAM": null,
+      "Internal": false,
+      "Attachable": false,
+      "Ingress": false,
+      "ConfigOnly": false,
+      "ConfigFrom": "",
+      "Options": null,
+      "Labels": {
+        "com.docker.stack.namespace": "demo"
+      }
+    }
+  },
+  "externalNetworks": [],
+  "services": {
+    "rag-worker": {
+      "Name": "demo_rag-worker",
+      "Labels": {
+        "com.docker.stack.image": "registry/rag-worker:latest",
+        "com.docker.stack.namespace": "demo",
+        "swarmctl.enabled": "true",
+        "swarmctl.max_replicas": "20",
+        "swarmctl.metric.mode": "total",
+        "swarmctl.metric.query": "redis_queue_length{queue=\"rag\"}",
+        "swarmctl.metric.target": "10",
+        "swarmctl.metric.type": "prometheus",
+        "swarmctl.min_replicas": "2",
+        "swarmctl.scale_down.cooldown": "300s",
+        "swarmctl.scale_down.max_step": "1",
+        "swarmctl.scale_up.cooldown": "30s",
+        "swarmctl.scale_up.max_step": "5"
+      },
+      "TaskTemplate": {
+        "ContainerSpec": {
+          "Image": "registry/rag-worker:latest",
+          "Labels": {
+            "com.docker.stack.namespace": "demo"
+          },
+          "Privileges": {
+            "CredentialSpec": null,
+            "SELinuxContext": null,
+            "NoNewPrivileges": false
+          }
+        },
+        "Resources": {},
+        "Placement": {},
+        "Networks": [
+          {
+            "Target": "demo_default",
+            "Aliases": [
+              "rag-worker"
+            ]
+          }
+        ],
+        "ForceUpdate": 0
+      },
+      "Mode": {
+        "Replicated": {
+          "Replicas": 2
+        }
+      },
+      "EndpointSpec": {}
+    },
+    "web": {
+      "Name": "demo_web",
+      "Labels": {
+        "com.docker.stack.image": "nginx:1.27",
+        "com.docker.stack.namespace": "demo"
+      },
+      "TaskTemplate": {
+        "ContainerSpec": {
+          "Image": "nginx:1.27",
+          "Labels": {
+            "com.docker.stack.namespace": "demo",
+            "com.example.container": "yes"
+          },
+          "Args": [
+            "nginx",
+            "-g",
+            "daemon off;"
+          ],
+          "Env": [
+            "FROM_ENV=x",
+            "MODE=prod",
+            "PRICE=$5"
+          ],
+          "Privileges": {
+            "CredentialSpec": null,
+            "SELinuxContext": null,
+            "NoNewPrivileges": false
+          },
+          "Mounts": [
+            {
+              "Type": "volume",
+              "Source": "demo_data",
+              "Target": "/var/cache/nginx",
+              "VolumeOptions": {
+                "Labels": {
+                  "com.docker.stack.namespace": "demo"
+                }
+              }
+            },
+            {
+              "Type": "bind",
+              "Source": "/etc/localtime",
+              "Target": "/etc/localtime",
+              "ReadOnly": true
+            }
+          ],
+          "StopGracePeriod": 20000000000,
+          "Healthcheck": {
+            "Test": [
+              "CMD",
+              "true"
+            ],
+            "Interval": 10000000000,
+            "Retries": 3
+          },
+          "Secrets": [
+            {
+              "File": {
+                "Name": "token",
+                "UID": "0",
+                "GID": "0",
+                "Mode": 292
+              },
+              "SecretID": "secret-id",
+              "SecretName": "token"
+            }
+          ],
+          "Configs": [
+            {
+              "File": {
+                "Name": "/etc/settings",
+                "UID": "0",
+                "GID": "0",
+                "Mode": 292
+              },
+              "ConfigID": "config-id",
+              "ConfigName": "settings"
+            }
+          ]
+        },
+        "Resources": {
+          "Limits": {
+            "NanoCPUs": 500000000,
+            "MemoryBytes": 134217728
+          },
+          "Reservations": {
+            "MemoryBytes": 33554432
+          }
+        },
+        "RestartPolicy": {
+          "Condition": "on-failure",
+          "Delay": 5000000000
+        },
+        "Placement": {
+          "Constraints": [
+            "node.role == manager"
+          ]
+        },
+        "Networks": [
+          {
+            "Target": "demo_default",
+            "Aliases": [
+              "web"
+            ]
+          },
+          {
+            "Target": "demo_front",
+            "Aliases": [
+              "web"
+            ]
+          }
+        ],
+        "LogDriver": {
+          "Name": "json-file",
+          "Options": {
+            "max-size": "10m"
+          }
+        },
+        "ForceUpdate": 0
+      },
+      "Mode": {
+        "Replicated": {
+          "Replicas": 1
+        }
+      },
+      "UpdateConfig": {
+        "Parallelism": 1,
+        "MaxFailureRatio": 0,
+        "Order": "start-first"
+      },
+      "EndpointSpec": {
+        "Ports": [
+          {
+            "Protocol": "tcp",
+            "TargetPort": 80,
+            "PublishedPort": 8088,
+            "PublishMode": "ingress"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 GOLANGCI_VERSION := v2.16.0
 LINT := bin/golangci-lint-$(GOLANGCI_VERSION)
 
-.PHONY: check build test lint stand-up stand-down
+.PHONY: check build test lint stand-up stand-down parity
 
 check: build test lint
 
@@ -23,3 +23,6 @@ stand-up:
 
 stand-down:
 	docker compose -f deploy/stand/compose.yml down -v
+
+parity:
+	test/parity.sh

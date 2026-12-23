@@ -8,6 +8,7 @@
 
 ```sh
 make check   # сборка, тесты, линт
+make parity  # конвертация compose против docker stack deploy (Engine 25, 28, 29; dind)
 ```
 
 ## Тестовый стенд

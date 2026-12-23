@@ -1,0 +1,23 @@
+# Test stand: the manager and two single-node swarms (dind).
+name: swarmpilot-stand
+
+x-swarm: &swarm
+  image: docker:28-dind
+  privileged: true
+  environment:
+    # dind API stays on its unix socket, no TLS certificates needed
+    DOCKER_TLS_CERTDIR: ""
+    # some VM kernels lack the iptables "raw" table; test stand only
+    DOCKER_INSECURE_NO_IPTABLES_RAW: "1"
+  healthcheck:
+    test: ["CMD", "docker", "info"]
+    interval: 2s
+    retries: 30
+
+services:
+  manager:
+    build: { context: ../.., target: manager }
+    image: swarmpilot-manager:dev
+    ports: ["127.0.0.1:${SP_STAND_PORT:-18080}:8080"]
+  swarm-a: *swarm
+  swarm-b: *swarm

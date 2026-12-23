@@ -1,0 +1,4 @@
+/bin/
+/deploy/stand/certs/
+*.test
+*.out
